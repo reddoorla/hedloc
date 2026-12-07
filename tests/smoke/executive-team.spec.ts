@@ -176,6 +176,13 @@ for (const width of [1440, 1024]) {
         const y = first.y + first.height / 2;
         await members.nth(2).click();
         await expect(page.getByText(`${NAMES[2]} bio.`)).toBeVisible();
+        // Close only once the open card has finished fading in, as a visitor
+        // sees it: toBeVisible() above passes at opacity 0. Svelte runs the
+        // card's fade-out from wherever its fade-in stands; a Close before the
+        // fade-in starts gives a zero-length fade-out, and since svelte 5.59.2
+        // (sveltejs/svelte#19444) that removes the card synchronously, so
+        // there is no fade for the click below to land in.
+        await expect(page.locator("#team-top button")).toHaveCSS("opacity", "1");
         const duringFade = await page.evaluate(
           async ([px, py]) => {
             document.querySelector<HTMLButtonElement>("#team-top button")!.click();

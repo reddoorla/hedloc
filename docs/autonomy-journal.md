@@ -3,6 +3,11 @@
 Append-only log of unattended/agentic changes on hedloc: what changed, why, and how it was
 verified. Newest entries on top. See [`AUTONOMY.md`](../AUTONOMY.md) for the contract.
 
+## 2026-12-07 — The Executive Team smoke test closes the card only once it has faded in (svelte 5.59.2)
+
+- `fix` (test only): "the first member answers a click straight after Close" now waits for the open card's opacity to reach 1 before pressing Close. Under svelte 5.59.2+ it failed intermittently: 3 of 40 and 6 of 40 runs on Renovate's #93 and #92 (both svelte 5.60.2), 0 of 40 on `main` (5.57.3). In CI #92 failed 3 of 3 attempts, and its rerun passed.
+- Verified: on #92's lockfile, 40 of 40 with the wait against 5 of 40 failing without it, plus `pnpm lint`, `pnpm check` and the full smoke suite. The details are in `docs/workJournal.md`.
+
 ## 2026-11-09 — `@types/node` declared at `^24.19.2` (reddoor-workspace P1-106)
 
 - `fix(deps)`: declares `@types/node` instead of leaning on vite's optional peer, which only transitive dependencies (`@types/http-proxy` from slice-machine-ui; `@types/yauzl`, `chrome-launcher` and `speedline-core` from lighthouse) hold in the lockfile today, at 26.6.6. The same lock-file-maintenance failure hit roalson-interests on 11-09 (146 svelte-check errors) and reddoor-starter-blux (36). The range is Node 24's, to match `.nvmrc`.
