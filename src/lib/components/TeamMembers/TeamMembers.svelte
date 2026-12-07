@@ -152,8 +152,9 @@
             active = -1;
           }}
           class=" lg:hidden pointer-events-auto mt-8 button-text bump w-36 h-9 border-2 border-white text-white hover:bg-white active:bg-dark active:text-white hover:text-dark flex items-center justify-center"
-          >Close</button
         >
+          Close
+        </button>
       </div>
     {/if}
   </div>

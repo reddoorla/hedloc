@@ -34,13 +34,15 @@
     <a
       href="/executive-team"
       class="button-text bump w-46 h-9 border-2 border-white hover:bg-white active:bg-dark active:text-white hover:text-dark flex items-center justify-center"
-      >Executive Team</a
     >
+      Executive Team
+    </a>
     <a
       href="/contact"
       class="button-text bump w-46 h-9 border-2 text-dark bg-white border-white hover:bg-dark active:bg-white active:text-dark hover:text-white flex items-center justify-center"
-      >Contact Us</a
     >
+      Contact Us
+    </a>
   </div>
 {/snippet}
 

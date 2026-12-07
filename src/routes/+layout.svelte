@@ -39,13 +39,13 @@
 <main class="overflow-hidden">
   <header class="absolute top-0 left-0 w-screen h-24 z-20">
     <ContentWidth class="h-full flex flex-row justify-between items-center">
-      <a href="/" class="bump"
-        ><img
+      <a href="/" class="bump">
+        <img
           src={logo}
           class="w-42 hover:opacity-80 transition-opacity"
           alt="hedloc investment co"
-        /></a
-      >
+        />
+      </a>
       <div class="flex flex-row text-white gap-6 uppercase">
         <a href="/executive-team" class="hover:opacity-80 transition-opacity">Executive Team</a>
         <a href="/contact" class="hover:opacity-80 transition-opacity">Contact Us</a>
@@ -56,13 +56,13 @@
 
   <footer class="md:h-72 py-12 text-white">
     <ContentWidth class="flex flex-row justify-start">
-      <a href="/" class="bump"
-        ><img
+      <a href="/" class="bump">
+        <img
           src={logo}
           class="w-42 hover:opacity-80 transition-opacity"
           alt="hedloc investment co"
-        /></a
-      >
+        />
+      </a>
     </ContentWidth>
     <ContentWidth class="h-full flex flex-col md:flex-row justify-between items-start mt-12">
       <div class="flex flex-col md:flex-row justify-start gap-16">
