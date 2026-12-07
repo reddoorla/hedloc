@@ -5,7 +5,7 @@ verified. Newest entries on top. See [`AUTONOMY.md`](../AUTONOMY.md) for the con
 
 ## 2026-12-07 — The Executive Team smoke test closes the card only once it has faded in (svelte 5.59.2)
 
-- `fix` (test only): "the first member answers a click straight after Close" now waits for the open card's opacity to reach 1 before pressing Close. Under svelte 5.59.2+ it failed intermittently: 3 of 40 and 6 of 40 runs on Renovate's #93 and #92 (both svelte 5.60.2), 0 of 40 on `main` (5.57.3). In CI #92 failed 3 of 3 attempts, and its rerun passed.
+- `fix` (test only): "the first member answers a click straight after Close" now waits for the open card's opacity to reach 1 before pressing Close. Under svelte 5.59.2+ it failed intermittently: 3 of 40 and 6 of 40 runs on Renovate's #93 and #92 (both svelte 5.60.2), 0 of 40 on `main` (5.57.3). In CI, #92's job failed the test on the first try and both Playwright retries, and a rerun of the job passed.
 - Verified: on #92's lockfile, 40 of 40 with the wait against 5 of 40 failing without it, plus `pnpm lint`, `pnpm check` and the full smoke suite. The details are in `docs/workJournal.md`.
 
 ## 2026-11-09 — `@types/node` declared at `^24.19.2` (reddoor-workspace P1-106)
