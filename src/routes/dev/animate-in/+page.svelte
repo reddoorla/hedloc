@@ -19,7 +19,9 @@
      animations to their resting state before scanning, so the reveal animation
      here only ever affects the entry; the resting state below is what axe (and
      prefers-reduced-motion users) see. -->
-<main style="background-color: #ffffff; color: #1a1a1a; min-height: 100vh; padding: 2rem 1.5rem;">
+<main
+  style="background-color: #ffffff; color: #1a1a1a; min-height: 100vh; margin-top: 6rem; padding: 2rem 1.5rem;"
+>
   <header class="reveal">
     <h1>Animate-in</h1>
     <p>
