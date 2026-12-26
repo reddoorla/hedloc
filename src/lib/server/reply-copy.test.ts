@@ -11,7 +11,7 @@ import { createClient } from "$lib/prismicio";
 import { replyCopyFor } from "./reply-copy";
 
 const isPrismic = (input: RequestInfo | URL) =>
-  String(input instanceof Request ? input.url : input).includes("prismic.io");
+  new URL(input instanceof Request ? input.url : input).hostname.endsWith(".prismic.io");
 
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
