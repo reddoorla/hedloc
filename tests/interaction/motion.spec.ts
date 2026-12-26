@@ -161,6 +161,86 @@ test.describe("with motion allowed", () => {
     });
   }
 
+  // At 1024px and below the home page swaps in a text-and-buttons block and a
+  // stacked image list, each hidden until it scrolls into view. That is only
+  // safe while their slots start below the fold: a slot in view at load that
+  // stays hidden is an empty space where the phone buttons should be.
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+  ]) {
+    test(`the home page's mobile blocks are never hidden in view, and reveal on scroll (${viewport.width}px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      // Held from the server's markup: a reveal removes the attribute.
+      const blocks = await page.locator("main [data-reveal]").elementHandles();
+      expect(blocks.length, "the text and buttons, then three images").toBe(4);
+      await hydrated(page);
+
+      const state = (el: (typeof blocks)[number]) =>
+        el.evaluate((node) => {
+          // The laid-out slot, without the reveal's own travel.
+          let top = 0;
+          for (let n = node as HTMLElement | null; n; n = n.offsetParent as HTMLElement | null) {
+            top += n.offsetTop;
+          }
+          return {
+            attached: node.isConnected,
+            opacity: Number(getComputedStyle(node as Element).opacity),
+            belowFold: top >= window.innerHeight,
+          };
+        });
+
+      for (const [i, block] of blocks.entries()) {
+        await expect
+          .poll(
+            async () => {
+              const s = await state(block);
+              return s.attached && (s.opacity === 1 || s.belowFold);
+            },
+            { timeout: 8_000, message: `block ${i} is shown, or waits below the fold` },
+          )
+          .toBe(true);
+      }
+      const buttons = page.locator('main section a[href="/contact"]').locator("visible=true");
+      await expect(buttons).toHaveCount(1);
+      for (const [i, block] of blocks.entries()) {
+        await block.scrollIntoViewIfNeeded();
+        await expect
+          .poll(async () => (await state(block)).opacity, { timeout: 8_000, message: `block ${i}` })
+          .toBe(1);
+      }
+    });
+  }
+
+  test("the contact submit fades as it is disabled, not snaps", async ({ page }) => {
+    // Held, so the button stays disabled and nothing is sent.
+    await page.route("**/contact", (route) =>
+      route.request().method() === "POST" ? undefined : route.continue(),
+    );
+    await page.goto("/contact");
+    await hydrated(page);
+    for (const [id, value] of [
+      ["name", "Ada"],
+      ["email", "ada@example.com"],
+      ["phone", "000"],
+      ["message", "Hello"],
+    ]) {
+      await page.locator(`#${id}`).fill(value);
+    }
+    const fading = await page.locator("form button[type=submit]").evaluate(async (button) => {
+      (button as HTMLButtonElement).click();
+      for (let i = 0; i < 30 && !(button as HTMLButtonElement).disabled; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return button.getAnimations().map((a) => (a as CSSTransition).transitionProperty);
+    });
+    expect(fading).toContain("opacity");
+    await expect(page.locator("form button[type=submit]")).toHaveCSS("opacity", "0.6");
+  });
+
   test("the home image band waits below the fold, then reveals on scroll", async ({ page }) => {
     await page.goto("/");
     await hydrated(page);

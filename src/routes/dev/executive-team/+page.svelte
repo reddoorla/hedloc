@@ -67,5 +67,6 @@
 </svelte:head>
 
 <section class="bg-light pt-32 pb-24" data-testid="team-section" data-hydrated={hydrated}>
-  <TeamMembers {members} />
+  <!-- `?reveal` turns on the scroll reveal, as the live /executive-team does. -->
+  <TeamMembers {members} animateIn={page.url.searchParams.has("reveal")} />
 </section>

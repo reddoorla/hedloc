@@ -20,6 +20,18 @@
   // load, which gets no route wash by design.
   onMount(() => {
     document.documentElement.dataset.hydrated = "";
+    // Hydrated in time: the scroll reveal and the blur-up own their elements
+    // from here. If app.css's `show-without-js` has already started showing the
+    // page, it stays in charge, or content the reader is looking at would hide.
+    const shown = document
+      .getAnimations()
+      .some(
+        (a) =>
+          a instanceof CSSAnimation &&
+          a.animationName === "show-without-js" &&
+          a.effect?.getComputedTiming().progress != null,
+      );
+    if (!shown) document.documentElement.dataset.revealReady = "";
   });
 </script>
 

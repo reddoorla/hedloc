@@ -173,3 +173,88 @@ test("with scripting on, it is hidden on the first frame and never flashes", asy
     await context.close();
   }
 });
+
+// Scripting ON, but the app never runs: a blocked or failed bundle. <noscript>
+// does not apply, and no JS will ever lift the hidden state or the blur (#66).
+test.describe("with scripting on and no working bundle", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  /** The lowest opacity on any reveal target, and whether any image is blurred. */
+  const shown = (page: Page) =>
+    page.evaluate(() => ({
+      reveals: [...document.querySelectorAll("[data-reveal]")].map(
+        (el) => getComputedStyle(el).opacity,
+      ),
+      filters: [...document.querySelectorAll(".progressive-img")].map(
+        (el) => getComputedStyle(el).filter,
+      ),
+    }));
+
+  const inFull = ({ reveals, filters }: Awaited<ReturnType<typeof shown>>) =>
+    reveals.length > 0 &&
+    filters.length > 0 &&
+    reveals.every((o) => o === "1") &&
+    filters.every((f) => f === "none" || f === "blur(0px)");
+
+  for (const path of ["/", "/executive-team"]) {
+    test(`${path} shows its content anyway`, async ({ page }) => {
+      await page.route("**/*", (route) =>
+        route.request().resourceType() === "script" ? route.abort() : route.continue(),
+      );
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      expect(inFull(await shown(page)), "hidden at first").toBe(false);
+      await expect.poll(async () => inFull(await shown(page)), { timeout: 12_000 }).toBe(true);
+    });
+  }
+
+  test("a bundle that arrives after the content was shown does not hide it again", async ({
+    page,
+  }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/*", async (route) => {
+      if (route.request().resourceType() === "script") await held;
+      await route.continue();
+    });
+    await page.goto("/executive-team", { waitUntil: "commit" });
+    await expect.poll(async () => inFull(await shown(page)), { timeout: 12_000 }).toBe(true);
+
+    await page.evaluate(() => {
+      const w = window as unknown as { __lowest: number; __blurred: number };
+      w.__lowest = 1;
+      w.__blurred = 0;
+      const blocks = [...document.querySelectorAll("[data-reveal]")];
+      const images = [...document.querySelectorAll(".progressive-img")];
+      const tick = () => {
+        for (const el of blocks) {
+          w.__lowest = Math.min(w.__lowest, Number(getComputedStyle(el).opacity));
+        }
+        for (const el of images) {
+          const blur = /blur\(([\d.]+)px\)/.exec(getComputedStyle(el).filter)?.[1];
+          w.__blurred = Math.max(w.__blurred, Number(blur ?? 0));
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    release();
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-hydrated"));
+    await page.waitForTimeout(3_000);
+    const seen = await page.evaluate(() => {
+      const w = window as unknown as { __lowest: number; __blurred: number };
+      return { lowest: w.__lowest, blurred: w.__blurred };
+    });
+    expect(seen).toEqual({ lowest: 1, blurred: 0 });
+  });
+
+  test("a working bundle keeps the reveal: below the fold still waits for the reader", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-hydrated"));
+    // Past the 5s + 600ms at which the fallback would have shown everything.
+    await page.waitForTimeout(6_500);
+    const tile = page.locator("[data-reveal-tile]").last();
+    expect(await tile.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+  });
+});
