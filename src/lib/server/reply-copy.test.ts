@@ -58,7 +58,7 @@ describe("a Prismic call that hangs while the reply copy is looked up (#88)", ()
     await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(posted, "waiting on Prismic").toHaveLength(0);
 
-    // Netlify stops the function at 10s, and the ingest call needs its share.
+    // Past the 2s limit.
     await vi.advanceTimersByTimeAsync(3000);
     expect(await run).toMatchObject({ success: true });
     expect(posted).toHaveLength(1);

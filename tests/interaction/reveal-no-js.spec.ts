@@ -207,45 +207,53 @@ test.describe("with scripting on and no working bundle", () => {
     });
   }
 
-  test("a bundle that arrives after the content was shown does not hide it again", async ({
-    page,
-  }) => {
-    let release = () => {};
-    const held = new Promise<void>((resolve) => (release = resolve));
-    await page.route("**/*", async (route) => {
-      if (route.request().resourceType() === "script") await held;
-      await route.continue();
-    });
-    await page.goto("/executive-team", { waitUntil: "commit" });
-    await expect.poll(async () => inFull(await shown(page)), { timeout: 12_000 }).toBe(true);
+  for (const path of ["/", "/executive-team"]) {
+    test(`${path}: a bundle that arrives after the content was shown does not hide it again`, async ({
+      page,
+    }) => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route("**/*", async (route) => {
+        if (route.request().resourceType() === "script") await held;
+        await route.continue();
+      });
+      await page.goto(path, { waitUntil: "commit" });
+      await expect.poll(async () => inFull(await shown(page)), { timeout: 12_000 }).toBe(true);
 
-    await page.evaluate(() => {
-      const w = window as unknown as { __lowest: number; __blurred: number };
-      w.__lowest = 1;
-      w.__blurred = 0;
-      const blocks = [...document.querySelectorAll("[data-reveal]")];
-      const images = [...document.querySelectorAll(".progressive-img")];
-      const tick = () => {
-        for (const el of blocks) {
-          w.__lowest = Math.min(w.__lowest, Number(getComputedStyle(el).opacity));
-        }
-        for (const el of images) {
-          const blur = /blur\(([\d.]+)px\)/.exec(getComputedStyle(el).filter)?.[1];
-          w.__blurred = Math.max(w.__blurred, Number(blur ?? 0));
-        }
+      await page.evaluate(() => {
+        const w = window as unknown as { __lowest: number; __blurred: number };
+        w.__lowest = 1;
+        w.__blurred = 0;
+        // Asked afresh each frame, because `/` replaces its blocks as it
+        // hydrates, and kept, because animateIn drops the attribute.
+        const blocks = new Set<Element>();
+        const tick = () => {
+          for (const el of document.querySelectorAll("[data-reveal]")) blocks.add(el);
+          for (const el of [...blocks].filter((b) => b.isConnected)) {
+            w.__lowest = Math.min(w.__lowest, Number(getComputedStyle(el).opacity));
+          }
+          for (const el of document.querySelectorAll(".progressive-img")) {
+            const blur = /blur\(([\d.]+)px\)/.exec(getComputedStyle(el).filter)?.[1];
+            w.__blurred = Math.max(w.__blurred, Number(blur ?? 0));
+          }
+          requestAnimationFrame(tick);
+        };
         requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+      });
+      release();
+      await page.waitForFunction(() => document.documentElement.hasAttribute("data-hydrated"));
+      await page.waitForTimeout(3_000);
+      const seen = await page.evaluate(() => {
+        const w = window as unknown as { __lowest: number; __blurred: number };
+        return { lowest: w.__lowest, blurred: w.__blurred };
+      });
+      expect(seen).toEqual({ lowest: 1, blurred: 0 });
     });
-    release();
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-hydrated"));
-    await page.waitForTimeout(3_000);
-    const seen = await page.evaluate(() => {
-      const w = window as unknown as { __lowest: number; __blurred: number };
-      return { lowest: w.__lowest, blurred: w.__blurred };
-    });
-    expect(seen).toEqual({ lowest: 1, blurred: 0 });
-  });
+  }
+});
+
+test.describe("with a working bundle", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
   test("a working bundle keeps the reveal: below the fold still waits for the reader", async ({
     page,

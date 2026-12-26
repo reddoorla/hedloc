@@ -16,14 +16,12 @@
 
   let { children } = $props();
 
-  // Hydration marker for the browser specs: a click before this is a full page
-  // load, which gets no route wash by design.
-  onMount(() => {
-    document.documentElement.dataset.hydrated = "";
-    // Hydrated in time: the scroll reveal and the blur-up own their elements
-    // from here. If app.css's `show-without-js` has already started showing the
-    // page, it stays in charge, or content the reader is looking at would hide.
-    const shown = document
+  // Whether app.css's `show-without-js` has already started showing the page.
+  // Asked here, before the page below hydrates: `/` swaps its phone blocks for
+  // the desktop ones as it does, and the swapped-out ones cannot be asked.
+  const shownWithoutJs =
+    typeof document !== "undefined" &&
+    document
       .getAnimations()
       .some(
         (a) =>
@@ -31,7 +29,15 @@
           a.animationName === "show-without-js" &&
           a.effect?.getComputedTiming().progress != null,
       );
-    if (!shown) document.documentElement.dataset.revealReady = "";
+  if (shownWithoutJs) document.documentElement.dataset.revealShown = "";
+
+  // Hydration marker for the browser specs: a click before this is a full page
+  // load, which gets no route wash by design.
+  onMount(() => {
+    document.documentElement.dataset.hydrated = "";
+    // The scroll reveal and the blur-up own their elements from here, unless
+    // `data-reveal-shown` above keeps the page shown.
+    document.documentElement.dataset.revealReady = "";
   });
 </script>
 

@@ -5,7 +5,8 @@ const NAMES = ["Member One", "Member Two", "Member Three", "Member Four Longer P
 const PX = 1;
 
 async function openFixture(page: Page, path = FIXTURE) {
-  await page.goto(path);
+  // Not `load`: it waits for fonts, which can outlast a reveal a test must catch.
+  await page.goto(path, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("team-section")).toHaveAttribute("data-hydrated", "true");
   const members = page.locator("button.members");
   await expect(members).toHaveCount(NAMES.length);
