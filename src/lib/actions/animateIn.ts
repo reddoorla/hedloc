@@ -193,6 +193,9 @@ export function animateIn(node: HTMLElement, param?: AnimateInParam) {
       update() {},
       destroy() {
         unwatch();
+        // A server-rendered `data-reveal` was revealed above, which armed the
+        // release timer and its listener.
+        cancelRelease();
       },
     };
   }

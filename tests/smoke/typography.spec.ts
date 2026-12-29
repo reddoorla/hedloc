@@ -108,6 +108,30 @@ async function expectButtons(page: Page) {
     });
     expect(fits, `"${await el.textContent()}" fits on one line`).toBe(true);
   }
+  // Nor may a hover change the cut: the kit has no 600, so a bolder hover would
+  // paint the 900 Black.
+  for (const el of await visible(page, ".button-text")) {
+    await el.hover();
+    await expectFamily(page, ".button-text:hover", DISPLAY);
+    await expectDisplay(page, ".button-text:hover");
+    await expectRendered(page, ".button-text:hover", DISPLAY_MEDIUM);
+  }
+}
+
+/** Answer the contact form's POST here, so nothing reaches the ingest. */
+async function answerContact(page: Page, result: { type: string; status: number; data: string }) {
+  await page.route("**/contact", (route) =>
+    route.request().method() === "POST" ? route.fulfill({ json: result }) : route.continue(),
+  );
+}
+
+async function submitContact(page: Page) {
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-hydrated"));
+  await page.locator("#name").fill("Ada");
+  await page.locator("#email").fill("ada@example.com");
+  await page.locator("#phone").fill("000");
+  await page.locator("#message").fill("Hello");
+  await page.locator("form button[type=submit]").click();
 }
 
 // Erik, 19:16Z: "Executive Team" felt cramped in its button. The two home
@@ -162,6 +186,31 @@ for (const width of [1440, 390]) {
       await expectTracking(page, "main .h4", "0.54px");
       await page.locator("button.members").first().click();
       await expectButtons(page);
+      const bio = "[data-testid=team-bio] p:not(.h5)";
+      await expectFamily(page, bio, BODY);
+      await expectTracking(page, bio, "0px");
+      await expectRendered(page, bio, REGULAR);
+    });
+
+    test("contact: the thank-you message", async ({ page }) => {
+      await answerContact(page, { type: "success", status: 200, data: '[{"success":1},true]' });
+      await open(page, "/contact");
+      await submitContact(page);
+      const status = "main p[role=status]";
+      await expect(page.locator(status)).toBeVisible();
+      await expectFamily(page, status, BODY);
+      await expectRendered(page, status, REGULAR);
+    });
+
+    test("contact: the error message", async ({ page }) => {
+      const data = '[{"error":1},"Something went wrong."]';
+      await answerContact(page, { type: "failure", status: 502, data });
+      await open(page, "/contact");
+      await submitContact(page);
+      const alert = "main p[role=alert]";
+      await expect(page.locator(alert)).toHaveText("Something went wrong.");
+      await expectFamily(page, alert, BODY);
+      await expectRendered(page, alert, REGULAR);
     });
 
     test("contact: 'Contact Us' heading and the submit button", async ({ page }) => {
@@ -186,7 +235,7 @@ for (const width of [1440, 390]) {
 // Between the desktop row and the phone stack (the page moves the buttons at
 // 1024px), and on the narrowest phones: still one width, roomy and on screen.
 for (const width of [1024, 768, 360, 320]) {
-  test.describe(`home buttons at ${width}px`, () => {
+  test.describe(`home buttons and page headings at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 } });
 
     test("one width, with room, on screen", async ({ page }) => {
@@ -196,6 +245,16 @@ for (const width of [1024, 768, 360, 320]) {
       await expectButtons(page);
       await expectRoomyHomeButtons(page);
     });
+
+    for (const [path, heading] of [
+      ["/executive-team", "main h2"],
+      ["/contact", "main h1"],
+    ] as const) {
+      test(`${path}: the heading`, async ({ page }) => {
+        await open(page, path);
+        await expectHeading(page, heading);
+      });
+    }
   });
 }
 

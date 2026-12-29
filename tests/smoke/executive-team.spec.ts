@@ -4,8 +4,9 @@ const FIXTURE = "/dev/executive-team";
 const NAMES = ["Member One", "Member Two", "Member Three", "Member Four Longer Placeholder"];
 const PX = 1;
 
-async function openFixture(page: Page) {
-  await page.goto(FIXTURE);
+async function openFixture(page: Page, path = FIXTURE) {
+  // Not `load`: it waits for fonts, which can outlast a reveal a test must catch.
+  await page.goto(path, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("team-section")).toHaveAttribute("data-hydrated", "true");
   const members = page.locator("button.members");
   await expect(members).toHaveCount(NAMES.length);
@@ -275,6 +276,67 @@ for (const width of [768, 390]) {
       await page.getByRole("button", { name: "Close", exact: true }).click();
       await expect(page.getByText("Member Four Longer Placeholder bio.")).toHaveCount(0);
       await expect(bioPanel(page)).toHaveCSS("opacity", "0");
+    });
+  });
+}
+
+// The live page reveals each card on scroll; the fixture above has that off.
+// `?reveal` turns it on, and every click here lands before the reveal is done.
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`a card clicked while it is still revealing (${viewport.width}px)`, () => {
+    test.use({ viewport, contextOptions: { reducedMotion: "no-preference" } });
+
+    const revealing = (page: Page, i: number) =>
+      page
+        .locator("button.members > span")
+        .nth(i)
+        .evaluate((el) => Number(getComputedStyle(el).opacity));
+
+    const close = (page: Page) =>
+      page
+        .locator("#team-top button, [data-testid=team-bio] button.button-text")
+        .locator("visible=true")
+        .click();
+
+    async function expectOpen(page: Page, name: string) {
+      await expect(page.getByText(`${name} bio.`)).toBeVisible();
+      await expect(bioPanel(page)).toHaveCSS("opacity", "1");
+      await expect.poll(() => effectiveOpacity(page, `p:has-text("${name} bio.")`)).toBe(1);
+      for (const other of NAMES.filter((n) => n !== name)) {
+        await expect(page.getByText(`${other} bio.`)).toHaveCount(0);
+      }
+    }
+
+    test("a click opens that member, Close returns, and the card still finishes", async ({
+      page,
+    }) => {
+      const members = await openFixture(page, `${FIXTURE}?reveal`);
+      expect(await revealing(page, 0), "clicked before the reveal is done").toBeLessThan(1);
+      await members.first().click();
+      await expectOpen(page, NAMES[0]);
+      await close(page);
+      await expect(page.getByText(`${NAMES[0]} bio.`)).toHaveCount(0);
+      await expect(bioPanel(page)).toHaveCSS("opacity", "0");
+      await expect.poll(() => revealing(page, 0), { timeout: 8_000 }).toBe(1);
+    });
+
+    test("a double-click leaves the bio open", async ({ page }) => {
+      const members = await openFixture(page, `${FIXTURE}?reveal`);
+      expect(await revealing(page, 0), "clicked before the reveal is done").toBeLessThan(1);
+      await members.first().dblclick();
+      await page.waitForTimeout(500);
+      await expectOpen(page, NAMES[0]);
+    });
+
+    test("the keyboard opens the last card before it has revealed", async ({ page }) => {
+      const members = await openFixture(page, `${FIXTURE}?reveal`);
+      await members.last().focus();
+      expect(await revealing(page, 3), "opened before the reveal is done").toBeLessThan(1);
+      await page.keyboard.press("Enter");
+      await expectOpen(page, NAMES[3]);
     });
   });
 }

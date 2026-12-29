@@ -3,6 +3,11 @@
 Append-only log of unattended/agentic changes on hedloc: what changed, why, and how it was
 verified. Newest entries on top. See [`AUTONOMY.md`](../AUTONOMY.md) for the contract.
 
+## 2026-12-26 — Nine small issues in one PR (#108)
+
+- `fix`: the contact reply's Prismic lookup is limited to 2s (#88); the page shows its content after 5s when the bundle never runs (#66); `bump` fades (#64); `animateIn` cleans up under reduced motion (#71). The rest is tests (#63, #67, #69, #70, #76).
+- Verified: each behaviour has a test that a mutation turns red (table in the PR), plus `pnpm lint`, `pnpm check`, `pnpm build`, the unit and browser suites, and screenshots of a production build at 1280, 900 and 390. Left for the operator to merge. The details are in `docs/workJournal.md`.
+
 ## 2026-12-07 — The Executive Team smoke test closes the card only once it has faded in (svelte 5.59.2)
 
 - `fix` (test only): "the first member answers a click straight after Close" now waits for the open card's opacity to reach 1 before pressing Close. Under svelte 5.59.2+ it failed intermittently: 3 of 40 and 6 of 40 runs on Renovate's #93 and #92 (both svelte 5.60.2), 0 of 40 on `main` (5.57.3). In CI, #92's job failed the test on the first try and both Playwright retries, and a rerun of the job passed.
